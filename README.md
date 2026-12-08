@@ -12,17 +12,17 @@ A soccer club wants to improve its offense by understanding why some shots are b
 
 ## Data
 
-We use the StatsBomb open event data for the big four men's leagues in the 2015/16 season (Premier League, La Liga, Bundesliga and Serie A). This is the one slice of the open data where every match of a full league season is included, so it gives us a fair picture of each league instead of just one team.
+We use the StatsBomb open event data for the big four men's leagues in the 2015/16 season (Premier League, La Liga, Ligue 1 and Serie A). This is the one slice of the open data where every match of a full league season is included, so it gives us a fair picture of each league instead of just one team.
 
 After cleaning, the analysis table has **37,443 shots and 3,553 goals**, a goal rate of about 9.5%. The target variable is `is_goal`. A few notes on what we removed:
 
-- **Penalties** are left out and handled separately. About 75% of penalties are scored compared to about 9.5% of other shots, so including them would throw off the model.
+- **Penalties** were removed because about 75% are scored compared with about 9.5% of other shots, so including them would throw off the model.
 - Shots with no goalkeeper in the freeze frame and shots taken directly from corners were removed.
 - Six shots with a broken link to the pass that set them up were removed in `initial_eda_02.ipynb`.
 
 All distances in this project are in StatsBomb **coordinate units**. The pitch is 120 by 80 units, and the center of the goal is at (120, 40).
 
-`shot_statsbomb_xg` is StatsBomb's own xG value. We keep it only as a benchmark to compare our models against. It is never used as a predictor.
+`shot_statsbomb_xg` is StatsBomb's own xG value. We keep it only as a reference point to compare our models against. It is never used as a predictor.
 
 The raw data and the prepared CSV files are not stored in this repo (`data/` and `output/` are in `.gitignore`). See "How to run" below for how to rebuild them.
 
@@ -62,7 +62,7 @@ Mean log loss across the five cross-validation folds (lower is better):
 | Constant goal rate | 0.3144 | |
 | Model A (distance and angle) | 0.2756 | 0.753 |
 | Full logistic regression | 0.2507 | 0.812 |
-| StatsBomb xG (benchmark only) | 0.2462 | |
+| StatsBomb xG (reference point only) | 0.2462 | |
 
 The test set has not been touched yet. It will only be used once the final model is chosen.
 
