@@ -35,7 +35,7 @@ The raw data and the prepared CSV files are not stored in this repo (`data/` and
 | `initial_eda_03.ipynb` | Checks for outliers. It found no data errors, only real but unusual plays (like long-range shots or a keeper far off his line), and saves the flags to `output/initial_eda_03_outlier_flags.csv`. |
 | `pre_processing_04.ipynb` | Splits the data by date (training is every match before April 2, 2016), sets up the time-based cross-validation folds, and checks for leakage. |
 | `EDA_unsupervised_05.ipynb` | More EDA on the training shots, plus PCA and k-means clustering to look for shot types. Saves charts to `output/charts/`. |
-| `baseline_models_06.ipynb` | Fits the baseline models: a constant goal rate, Model A (distance and angle only), and a full logistic regression. Compares them with StatsBomb xG using log loss and AUC. |
+| `Baseline Models Report/baseline_models_06.ipynb` | Fits the baseline models: a constant goal rate, Model A (distance and angle only), and a full logistic regression. Compares them with StatsBomb xG using log loss and AUC. |
 
 `Graph Code/proposal_graphs.py` makes the figures used in the project proposal.
 
@@ -48,7 +48,7 @@ The raw data and the prepared CSV files are not stored in this repo (`data/` and
 | `Finalized_Project_Proposal-shortened.docx` | Shortened version of the proposal |
 | `Preprocessing & Leakage Prevention Report/` | Preprocessing and leakage prevention report |
 | `EDA & Unsupervised Learning Report/` | EDA and unsupervised learning report |
-| `Baseline Models Report/` | Baseline models report and its figures |
+| `Baseline Models Report/` | Baseline models notebook, report and its figures |
 | `README - Prepared Shots Data.md` | Notes on the prepared shots CSV and the expected row counts |
 | `Stand Up Meeting Notes/` | Notes from team stand-up meetings |
 | `images/` | StatsBomb logo |
@@ -71,7 +71,7 @@ The test set has not been touched yet. It will only be used once the final model
 1. Download the StatsBomb open data from https://github.com/hudl/open-data and copy its `data` folder into the root of this repo, so you have `data/competitions.json`, `data/matches/` and `data/events/`.
 2. Install Python 3 with these packages: pandas, numpy, matplotlib, scikit-learn, statsmodels and shapely. Jupyter is needed to open the notebooks.
 3. Make two folders in the repo root: `output/processed_data/` and `output/charts/`. Notebooks 01 and 05 save files there but do not create the folders on their own.
-4. Open the notebooks from the repo root and run them in order, starting with `load_statsbomb_data_01.ipynb`. All file paths are relative to the repo root.
+4. Open the notebooks from the repo root and run them in order, starting with `load_statsbomb_data_01.ipynb`. All file paths are relative to the repo root, except `Baseline Models Report/baseline_models_06.ipynb`, which uses paths relative to its own folder (it reads from `../output/`).
 
 If everything ran correctly, `output/initial_eda_receipt_features.csv` should have 37,443 rows.
 
