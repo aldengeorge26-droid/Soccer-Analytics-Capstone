@@ -320,3 +320,20 @@ The analysis table (`output/initial_eda_receipt_features.csv`) has 37,443 rows, 
 | PC2 | 26.6% | −0.23 | 0.32 | 0.54 | 0.38 | −0.48 | −0.40 | −0.14 |
 | PC3 | 13.8% | 0.00 | −0.12 | 0.20 | −0.21 | −0.58 | 0.73 | −0.18 |
 | PC7 | 0.1% | 0.70 | 0.03 | 0.02 | −0.01 | 0.03 | −0.15 | −0.69 |
+
+
+## Supervised learning for expected goals
+
+We used logistic regression and random forest to estimate each shot’s chance of scoring. The logistic baseline used shot distance and angle. We then added freeze-frame measurements (B), receipt-to-shot measurements and a missing-value flag (C), and shot context (D). Across five chronological folds, we trained on earlier matches and validated on later ones. We learned category levels from each fold’s training data and filled missing receipt measurements with zero while flagging them. Both algorithms used the same encoded predictors, with scaling applied for logistic regression.
+
+| Model | Logistic C | Mean log loss | Mean Brier score | Mean ROC AUC |
+|---|---:|---:|---:|---:|
+| A — Distance and angle | 10 | 0.2756 | 0.0777 | 0.7530 |
+| B — Add freeze-frame measurements | 0.1 | 0.2595 | 0.0733 | 0.7953 |
+| C — Add receipt-to-shot measurements | 0.1 | 0.2592 | 0.0732 | 0.7955 |
+| D — Add shot context | 0.1 | **0.2507** | **0.0712** | **0.8118** |
+| Random forest | — | 0.2518 | 0.0713 | 0.8091 |
+
+The table reports means across the five validation folds. Lower log loss and Brier score are better, and higher ROC AUC is better.
+
+Freeze-frame measurements gave the largest drop in log loss. Receipt measurements added little at the stage where we introduced them, and shot context improved performance further. Model D had the lowest mean validation log loss, narrowly ahead of the selected forest, which used 150 trees, a maximum depth of 16, and at least 10 shots per leaf. In the forest’s highest predicted probability group, the average prediction was 36.7% and 40.0% of shots scored.
