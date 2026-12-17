@@ -84,6 +84,26 @@ Both model types below use the 37,443 cleaned non-penalty shots and the same chr
 
 **Figure M4. Observed goal rate and average prediction by shot group (validation folds).** Black dots are observed goal rates, blue dots Model A's average prediction and orange diamonds the full model's. Shot counts are in parentheses, and a long gray bar means at least one model is far from what happened.
 
+### Staged Logistic Regression and Random Forest
+
+We used logistic regression and random forest to estimate each shot’s chance of scoring. The logistic baseline used shot distance and angle. We then added freeze-frame measurements (B), receipt-to-shot measurements and a missing-value flag (C), and shot context (D). Across five chronological folds, we trained on earlier matches and validated on later ones. We learned category levels from each fold’s training data and filled missing receipt measurements with zero while flagging them. Both algorithms used the same encoded predictors, with scaling applied for logistic regression. We compared four values of C for each logistic model and six combinations of tree depth and minimum leaf size for the forest. We selected settings by mean validation log loss.
+
+**Table M4. Supervised model comparison across five chronological validation folds (24,157 shots).** Lower log loss and Brier score are better. Higher ROC AUC is better. C is the logistic regression regularization setting.
+
+| Model | Logistic C | Mean log loss | Mean Brier score | Mean ROC AUC |
+|---|---:|---:|---:|---:|
+| A — Distance and angle | 10 | 0.2756 | 0.0777 | 0.7530 |
+| B — Add freeze-frame measurements | 0.1 | 0.2595 | 0.0733 | 0.7953 |
+| C — Add receipt-to-shot measurements | 0.1 | 0.2592 | 0.0732 | 0.7955 |
+| D — Add shot context | 0.1 | **0.2507** | **0.0712** | **0.8118** |
+| Random forest | — | 0.2518 | 0.0713 | 0.8091 |
+
+Freeze-frame measurements gave the largest drop in log loss. Receipt measurements added little at the stage where we introduced them, and shot context improved performance further. Model D had the lowest mean validation log loss, narrowly ahead of the selected forest, which used 150 trees, a maximum depth of 16, and at least 10 shots per leaf. In the forest’s highest predicted probability group, the average prediction was 36.7% and 40.0% of shots scored. Figure M5 compares predicted and observed probabilities for the two models across validation shots. Model D remains the leading candidate on these validation results. The final test matches are reserved for evaluation after model selection.
+
+<img src="figures/fig5_supervised_calibration.png" width="500">
+
+**Figure M5. Validation calibration for Model D and the tuned random forest.** Each point represents one of ten roughly equal-size groups ranked by predicted probability. The diagonal represents matching predicted and observed goal rates.
+
 # Project-Specific Requests
 
 Table P1 lists each project-specific item from the baseline work, what we did and where the evidence is. Unfinished items are carried into Next Steps as part of our update to the coaching staff, since the model is still in development and not ready for production.
@@ -110,7 +130,7 @@ Table P1 lists each project-specific item from the baseline work, what we did an
 
 ## Conclusions and Key Takeaways
 
-We asked which characteristics of a shot (where it is taken, how the chance was created and what the defense looks like) best predict whether it becomes a goal, and predicted that adding defensive and build-up features would lower log loss and Brier score compared with location alone on later matches. The results support this. Model A lowered log loss from 0.3144 to 0.2756 (AUC 0.753), and the full model lowered it again to 0.2507 (AUC 0.812) in every fold (Table M2). The full model also widened the range of predictions, finding a group of shots that scored 39% of the time where Model A topped out near 29% (Figure M2). The groups where location fails tell a clear story: headers and corner situations look better on location than they are, while counterattacks and direct free kicks are worth more (Figure M4). The clusters pointed the same way, separating close-range chances (17.2%) from long shots (about 3%), but added almost nothing as predictors. Because the staged comparison of Models B to D was not part of this work, we cannot yet say which feature group adds the most. Our strongest model so far is well calibrated (slope 1.01) and good enough to rank and value chances, but not to judge single shots or players.
+We asked which characteristics of a shot (where it is taken, how the chance was created and what the defense looks like) best predict whether it becomes a goal, and predicted that adding defensive and build-up features would lower log loss and Brier score compared with location alone on later matches. The results support this. Model A lowered log loss from 0.3144 to 0.2756 (AUC 0.753), and the full model lowered it again to 0.2507 (AUC 0.812) in every fold (Table M2). The full model also widened the range of predictions, finding a group of shots that scored 39% of the time where Model A topped out near 29% (Figure M2). The groups where location fails tell a clear story: headers and corner situations look better on location than they are, while counterattacks and direct free kicks are worth more (Figure M4). The clusters pointed the same way, separating close-range chances (17.2%) from long shots (about 3%), but added almost nothing as predictors. In the staged comparison, freeze-frame features gave the largest improvement in validation log loss. Receipt measurements added little at that stage, and shot context improved performance further (Table M4). Our strongest model so far is well calibrated (slope 1.01) and good enough to rank and value chances, but not to judge single shots or players.
 
 ## Results in the Broader Field
 
@@ -120,7 +140,7 @@ Our findings agree with earlier work. Rathke (2017) found distance and angle tog
 
 **For the coaching staff.** As an update on a model in development, we suggest judging the attack by chance quality as well as goals, treating headers from corners as weaker chances than their location suggests, valuing counterattacks more, and favoring chances where the goal is open and the keeper is out of the lane. These describe good chances rather than proving what causes goals, so they should guide film review, not replace it.
 
-**Next analyses.** In order, we would (1) fit Models B to D in stages to see which feature group adds the most; (2) drop `goalkeeper_distance_to_shooter` and recheck the VIFs; (3) check linearity for every continuous predictor and add splines; (4) test interactions such as body part with distance; (5) run residual and influence diagnostics; (6) compare a gradient boosting model on the same folds and metrics; (7) track calibration and group results for each model; and (8) score the test set once, with the leave-one-league-out results reported separately. To extend the work, we would test the model on another season, try StatsBomb's 360 data for richer defensive features, add a player finishing analysis with shrinkage for low-volume shooters, and give shots without an assisting pass a proper feature before production use.
+**Next analyses.** In order, we would (1) drop `goalkeeper_distance_to_shooter` and recheck the VIFs; (2) check linearity for every continuous predictor and add splines; (3) test interactions such as body part with distance; (4) run residual and influence diagnostics; (5) compare a gradient boosting model on the same folds and metrics; (6) track calibration and group results for each model; and (7) score the test set once, with the leave-one-league-out results reported separately. To extend the work, we would test the model on another season, try StatsBomb's 360 data for richer defensive features, add a player finishing analysis with shrinkage for low-volume shooters, and give shots without an assisting pass a proper feature before production use.
 
 ## Caveats and Limitations
 
@@ -128,7 +148,7 @@ All data comes from one season of four men's leagues, so results show performanc
 
 # Code Availability
 
-All code is in our public repository, which will stay available after the course: <https://github.com/aldengeorge26-droid/Soccer-Analytics-Capstone>. The README lists each notebook and its run order. StatsBomb does not allow redistribution, so data files are not in the repository. To rebuild them, download <https://github.com/hudl/open-data>, copy its `data` folder into the repository root and create `output/processed_data/` and `output/charts/`. The notebooks run in Python 3.13 with Jupyter and use pandas, numpy, shapely, scikit-learn, statsmodels and matplotlib. Run `load_statsbomb_data_01`, `initial_eda_02`, `initial_eda_03`, `pre_processing_04`, `EDA_unsupervised_05` and `Baseline Models Report/baseline_models_06` in that order. A correct run gives 37,443 shots with 3,553 goals and 29,895 training shots from 1,213 matches, which the notebooks check with `assert` statements. Shots are sorted by event `id` before any split, the time-series folds have no randomness, and the seeds are 42 (Isolation Forest), 123 (k-means and silhouette sample, with 1 to 5 for the stability check) and 6311 (match bootstrap).
+All code is in our public repository, which will stay available after the course: <https://github.com/aldengeorge26-droid/Soccer-Analytics-Capstone>. The README lists each notebook and its run order. StatsBomb does not allow redistribution, so data files are not in the repository. To rebuild them, download <https://github.com/hudl/open-data>, copy its `data` folder into the repository root and create `output/processed_data/` and `output/charts/`. The notebooks run in Python 3.13 with Jupyter and use pandas, numpy, shapely, scikit-learn, statsmodels and matplotlib. Run `load_statsbomb_data_01`, `initial_eda_02`, `initial_eda_03`, `pre_processing_04`, `EDA_unsupervised_05`, `Baseline Models Report/baseline_models_06`, and `supervised learning/supervised_models_07.ipynb` in that order. A correct run gives 37,443 shots with 3,553 goals and 29,895 training shots from 1,213 matches, which the notebooks check with `assert` statements. Shots are sorted by event `id` before any split, the time-series folds have no randomness, and the seeds are 42 (Isolation Forest), 123 (k-means and silhouette sample, with 1 to 5 for the stability check) and 6311 (match bootstrap).
 
 # References
 
@@ -320,20 +340,3 @@ The analysis table (`output/initial_eda_receipt_features.csv`) has 37,443 rows, 
 | PC2 | 26.6% | −0.23 | 0.32 | 0.54 | 0.38 | −0.48 | −0.40 | −0.14 |
 | PC3 | 13.8% | 0.00 | −0.12 | 0.20 | −0.21 | −0.58 | 0.73 | −0.18 |
 | PC7 | 0.1% | 0.70 | 0.03 | 0.02 | −0.01 | 0.03 | −0.15 | −0.69 |
-
-
-## Supervised learning for expected goals
-
-We used logistic regression and random forest to estimate each shot’s chance of scoring. The logistic baseline used shot distance and angle. We then added freeze-frame measurements (B), receipt-to-shot measurements and a missing-value flag (C), and shot context (D). Across five chronological folds, we trained on earlier matches and validated on later ones. We learned category levels from each fold’s training data and filled missing receipt measurements with zero while flagging them. Both algorithms used the same encoded predictors, with scaling applied for logistic regression.
-
-| Model | Logistic C | Mean log loss | Mean Brier score | Mean ROC AUC |
-|---|---:|---:|---:|---:|
-| A — Distance and angle | 10 | 0.2756 | 0.0777 | 0.7530 |
-| B — Add freeze-frame measurements | 0.1 | 0.2595 | 0.0733 | 0.7953 |
-| C — Add receipt-to-shot measurements | 0.1 | 0.2592 | 0.0732 | 0.7955 |
-| D — Add shot context | 0.1 | **0.2507** | **0.0712** | **0.8118** |
-| Random forest | — | 0.2518 | 0.0713 | 0.8091 |
-
-The table reports means across the five validation folds. Lower log loss and Brier score are better, and higher ROC AUC is better.
-
-Freeze-frame measurements gave the largest drop in log loss. Receipt measurements added little at the stage where we introduced them, and shot context improved performance further. Model D had the lowest mean validation log loss, narrowly ahead of the selected forest, which used 150 trees, a maximum depth of 16, and at least 10 shots per leaf. In the forest’s highest predicted probability group, the average prediction was 36.7% and 40.0% of shots scored.
