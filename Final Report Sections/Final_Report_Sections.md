@@ -1,16 +1,12 @@
 # What Makes a Good Shot? Expected Goals in Europe's Big Four Leagues, 2015/16
 
-**Final Written Deliverable: Models (Unsupervised and Baseline), Project-Specific Requests, Discussion and Next Steps, Code Availability, Appendix A and Appendix B**
-
-<img src="figures/statsbomb_logo.png" width="220">
-
-*Data provided by StatsBomb (StatsBomb Open Data, <https://github.com/hudl/open-data>).*
-
 **Brian Quevillon\*, Alden George\*, Brian D'Alelio\*, Anthony Dominici\***
 
 \* *Each author contributed equally to the design, coding & development, analysis, and writing of this project.*
 
-**Team Beta** | DSE6311 Capstone | December 14, 2026
+**Team Beta** | DSE6311 Capstone | December 18, 2026
+
+<img src="figures/statsbomb_logo.png" width="220">
 
 *Data provided by StatsBomb (StatsBomb Open Data, <https://github.com/hudl/open-data>).*
 
@@ -21,7 +17,7 @@
 
 ## Abstract
 
-WILL BE WRIITTEN LAST
+Goals alone can give a misleading picture of a team's attacking performance. A team can create good chances and still struggle to score. We built an expected goals (xG) model to estimate the probability of each shot becoming a goal, using 37,443 non-penalty shots from the 2015/16 Premier League, La Liga, Serie A and Ligue 1 seasons in StatsBomb's open data. We started with shot location, then tested whether defensive positioning, build-up measurements and shot context improved predictions on later matches. Defensive positioning made the biggest difference. Measurements of what happened between receiving the ball and shooting added little, but shot details such as body part and play pattern improved predictions further. Our best model, a logistic regression, was well calibrated on validation matches, performed similarly to a random forest and came close to StatsBomb's own xG estimates. The results also showed that location-only predictions were too high for headers and too low for counterattacks. These findings are promising, but we still need to test the model on the held-out matches and complete additional checks before it is ready to use.
 
 ## Introduction
 
@@ -104,7 +100,7 @@ Every shot had a freeze frame, but 32 had no goalkeeper visible. None were recor
 
 About 28% of the remaining shots had no receipt measurements. Most had no assisting pass, such as rebounds or shots after a dribble. Another 15 had an on-ball event between the receipt and the shot. We kept these shots because their other features were complete, and the missing measurements could also tell us something about how the chance developed.
 
-During preprocessing, we filled missing receipt values with zero and used `receipt_measurements_missing` to identify which shots had missing data. We compared this with filling missing values using the median and with removing those shots. All three approaches produced nearly identical log loss and Brier scores across five validation folds (Table B3). We chose zero filling with a missingness flag because it kept more data and allowed the model to distinguish missing measurements from actual zeros. However, zero filling could still create misleading relationships, so we would need to check this again before using the model in production.
+During preprocessing, we filled missing receipt values with zero and used `receipt_measurements_missing` to identify which shots had missing data. We compared this with median filling and with dropping the receipt features. All three approaches produced nearly identical log loss and Brier scores across five validation folds (Table B3). We chose zero filling with a missingness flag because it retained the receipt information and allowed the model to distinguish missing measurements from actual zeros. However, zero filling could still create misleading relationships, so we would need to check this again before using the model in production.
 
 **Target variable.** Finally, we created `is_goal` from the recorded shot outcome. After cleaning, the dataset contained 37,443 shots and 3,553 goals, giving us a goal rate of 9.5%.
 
@@ -165,7 +161,7 @@ We focused on the variables most closely tied to our question. Shot distance and
 
 **Changes over the season.** Because our test matches came from the end of the season, we checked whether scoring changed over time (Figure 1). The goal rate rose from 9.0% between August and December (17,731 shots) to 9.8% between January and March (12,110 shots), though individual months varied, while median shot distance fell from 20.1 units in August to about 19.0 units from November onward. Shots per match stayed between 23.9 and 26.0. The test goal rate of 10.1% continued this trend and was higher than the training rate in all four leagues (Table B6), showing that the increase was not limited to one league. Shots being taken slightly closer to goal may explain part of the rise. We did not adjust the test data, since a model used by the club would face the same kind of shift. Whether this shift affects calibration will be checked when the test matches are scored, as described in the Next Steps.
 
-<img src="Final%20Report%20Sections/figures/goal_rate_by_month.png" width="700">
+<img src="figures/goal_rate_by_month.png" width="700">
 
 **Figure 1. Goal rate (left, blue) and median shot distance in coordinate units (right, orange) by month (training shots, August 2015 to March 2016, n = 29,841).** Each point is one month. April is excluded because only April 1 was part of the training period (2 matches, 54 shots).
 
@@ -191,13 +187,13 @@ We focused on the variables most closely tied to our question. Shot distance and
 
 **What this means for the coaching staff.** These patterns describe which chances tended to produce goals, not what causes a goal, but several are worth reviewing with the coaching staff. The value of a clear view of goal was concentrated close to goal: a shot within 10 units with most of the goal open scored about three times as often as one from the same range with most of the goal blocked (Table 2). This suggests that patterns of play that pull defenders out of the shooting lane before a close-range shot, such as cutbacks to an unmarked runner, may be worth more than simply getting the ball into the box. Long-range shots rarely scored whatever the defensive setup, so shots from beyond 20 units may be worth questioning when a pass could lead to a closer chance (Table 1). Counterattacks scored more often than any other common play pattern (Table 4), so the staff may want to review how often the team creates and finishes these transitions compared with similar clubs. Finally, the timing results do not yet support advice about shooting quickly or taking an extra touch, because the pattern was mixed with first-time shooting and some groups were small (Table 3).
 
-# Models
+## Models
 
-## Algorithm Selections
+### Algorithm Selections
 
 Both model types below use the 37,443 cleaned non-penalty shots and the same chronological split. Training holds the 29,895 shots from the 1,213 matches played before April 2, 2016, and the newest 20% of matches (7,548 shots) are held back as the final test set, which nothing in this section touched. All distances are in StatsBomb coordinate units on the 120 × 80 pitch.
 
-### Unsupervised Model: K-Means Clustering
+#### Unsupervised Model: K-Means Clustering
 
 **Why we chose it.** Coaches already talk about kinds of chances, like a tap-in or a long shot through a crowd. We used k-means to see whether shots fall into groups like that on their own, without the model knowing which shots were goals. Clear groups could give the coaching staff a simple way to describe chance quality, and the labels might help the supervised models. K-means suits our numeric location and freeze-frame features, is easy to explain and scales well. We used PCA alongside it to picture the clusters and to check which features overlap. We did not assume clustering would help prediction, so we tested it.
 
@@ -225,7 +221,7 @@ Both model types below use the 37,443 cleaned non-penalty shots and the same chr
 
 **What we did with the results.** We did not use the labels as predictors. The small gain likely comes from the labels roughly bending the distance curve, which a spline on distance can do more directly. PCA proved more useful: its last component explained only 0.1% of the variance and was built from shot distance and goalkeeper-to-shooter distance with opposite signs (Table B13), showing the two carry nearly the same information. For coaches, the groups are still a plain summary: close-range chances score about one time in six, and long shots about one time in thirty whether the lane is open or not.
 
-### Baseline Models
+#### Baseline Models
 
 **Why these models.** We fit three baselines on the same folds. The **constant rate** gives every shot its training fold's goal rate and is the "no information" floor. **Model A**, our main baseline, is a logistic regression on `shot_distance` and `shot_angle`, the best-known drivers of scoring (Rathke, 2017). Logistic regression gives probabilities directly and has coefficients a coaching staff can understand. The **full logistic regression** uses all 37 encoded predictors (Table A2) as a first look at the room above Model A, not as a tuned final model. StatsBomb's xG was scored on the same shots as a reference only and is never an input.
 
@@ -269,7 +265,7 @@ Both model types below use the 37,443 cleaned non-penalty shots and the same chr
 
 **Figure M4. Observed goal rate and average prediction by shot group (validation folds).** Black dots are observed goal rates, blue dots Model A's average prediction and orange diamonds the full model's. Shot counts are in parentheses, and a long gray bar means at least one model is far from what happened.
 
-### Staged Logistic Regression and Random Forest
+#### Staged Logistic Regression and Random Forest
 
 We used logistic regression and random forest to estimate each shot’s chance of scoring. The logistic baseline used shot distance and angle. We then added freeze-frame measurements (B), receipt-to-shot measurements and a missing-value flag (C), and shot context (D). Across five chronological folds, we trained on earlier matches and validated on later ones. We learned category levels from each fold’s training data and filled missing receipt measurements with zero while flagging them. Both algorithms used the same encoded predictors, with scaling applied for logistic regression. We compared four values of C for each logistic model and six combinations of tree depth and minimum leaf size for the forest. We selected settings by mean validation log loss.
 
@@ -289,7 +285,7 @@ Freeze-frame measurements gave the largest drop in log loss. Receipt measurement
 
 **Figure M5. Validation calibration for Model D and the tuned random forest.** Each point represents one of ten roughly equal-size groups ranked by predicted probability. The diagonal represents matching predicted and observed goal rates.
 
-# Project-Specific Requests
+## Project-Specific Requests
 
 Table P1 lists each project-specific item from the baseline work, what we did and where the evidence is. Unfinished items are carried into Next Steps as part of our update to the coaching staff, since the model is still in development and not ready for production.
 
@@ -311,31 +307,31 @@ Table P1 lists each project-specific item from the baseline work, what we did an
 
 **Penalty, missing values and subgroups.** We tuned C, and the curve was nearly flat (0.2507 to 0.2511), so each new model will get its own search on the same folds. Zero fill, median fill and dropping the receipt features all gave the same log loss (0.2506 to 0.2507) and Brier score (0.0712), so zero filling is not hurting the model now. A zero can also be a true first-time shot, so we flag it as an issue to fix before production. We report calibration and group results for every model so a gain in log loss cannot hide a problem in a group coaches care about. For headers, corners and counterattacks, the full model's group averages are within a point, and its log loss inside each group is also lower (headers 0.340 to 0.302, corners 0.269 to 0.240, counterattacks 0.416 to 0.350), so it ranks shots better within groups, not only matching their average. To confirm this, we will compare it with a model that has location plus group indicators only. Log loss, Brier and AUC are reported together, and the test set will be scored once after all choices are fixed.
 
-# Discussion & Next Steps
+## Discussion & Next Steps
 
-## Conclusions and Key Takeaways
+### Conclusions and Key Takeaways
 
 We asked which characteristics of a shot (where it is taken, how the chance was created and what the defense looks like) best predict whether it becomes a goal, and predicted that adding defensive and build-up features would lower log loss and Brier score compared with location alone on later matches. The results support this. Model A lowered log loss from 0.3144 to 0.2756 (AUC 0.753), and the full model lowered it again to 0.2507 (AUC 0.812) in every fold (Table M2). The full model also widened the range of predictions, finding a group of shots that scored 39% of the time where Model A topped out near 29% (Figure M2). The groups where location fails tell a clear story: headers and corner situations look better on location than they are, while counterattacks and direct free kicks are worth more (Figure M4). The clusters pointed the same way, separating close-range chances (17.2%) from long shots (about 3%), but added almost nothing as predictors. In the staged comparison, freeze-frame features gave the largest improvement in validation log loss. Receipt measurements added little at that stage, and shot context improved performance further (Table M4). Our strongest model so far is well calibrated (slope 1.01) and good enough to rank and value chances, but not to judge single shots or players.
 
-## Results in the Broader Field
+### Results in the Broader Field
 
 Our findings agree with earlier work. Rathke (2017) found distance and angle together beat distance alone, and Lucey et al. (2015) and Anzer and Bauer (2021) showed that defender and goalkeeper positions improve location-only models. We found the same using event data with freeze frames, which is cheaper and more widely available than tracking data. StatsBomb's commercial xG, built on far more data, reached a log loss of 0.2462 and AUC of 0.820 on the same shots, against 0.2507 and 0.812 for our model. Brechot and Flepp (2020) show that judging teams on noisy results leads to poor decisions, and Mead et al. (2023) show xG predicts future success better than goals, so a model like ours gives decision-makers a better measure of process.
 
-## Recommendations and Future Directions
+### Recommendations and Future Directions
 
 **For the coaching staff.** As an update on a model in development, we suggest judging the attack by chance quality as well as goals, treating headers from corners as weaker chances than their location suggests, valuing counterattacks more, and favoring chances where the goal is open and the keeper is out of the lane. These describe good chances rather than proving what causes goals, so they should guide film review, not replace it.
 
 **Next analyses.** In order, we would (1) drop `goalkeeper_distance_to_shooter` and recheck the VIFs; (2) check linearity for every continuous predictor and add splines; (3) test interactions such as body part with distance; (4) run residual and influence diagnostics; (5) compare a gradient boosting model on the same folds and metrics; (6) track calibration and group results for each model; and (7) score the test set once, with the leave-one-league-out results reported separately. To extend the work, we would test the model on another season, try StatsBomb's 360 data for richer defensive features, add a player finishing analysis with shrinkage for low-volume shooters, and give shots without an assisting pass a proper feature before production use.
 
-## Caveats and Limitations
+### Caveats and Limitations
 
 All data comes from one season of four men's leagues, so results show performance on later matches with mostly the same players and teams, not on a new season or in women's soccer. Players and teams appear across many matches, so our match-level intervals may be slightly too narrow, and the test period's higher goal rate (10.1% against 9.3%) may shift calibration. Freeze frames only show players on camera, and our lane and goal-open features assume a straight ball path and fixed player widths (1 coordinate unit, 2 for the keeper), so curling shots and chips are treated like straight ones. StatsBomb's coding of events such as pressure or counterattacks involves human judgment. We could not account for confounders such as shooter skill, the score at the time, team strength or fatigue, and we only see shots players chose to take. Finally, we assume shots are independent once matches are kept together and that a zero plus a flag fairly stands in for a missing receipt. Our tests suggest both are reasonable for now, but either one could change our conclusions if it is wrong.
 
-# Code Availability
+## Code Availability
 
 All code is in our public repository, which will stay available after the course: <https://github.com/aldengeorge26-droid/Soccer-Analytics-Capstone>. The README lists each notebook and its run order. StatsBomb does not allow redistribution, so data files are not in the repository. To rebuild them, download <https://github.com/hudl/open-data>, copy its `data` folder into the repository root and create `output/processed_data/` and `output/charts/`. The notebooks run in Python 3.13 with Jupyter and use pandas, numpy, shapely, scikit-learn, statsmodels and matplotlib. Run `load_statsbomb_data_01`, `initial_eda_02`, `initial_eda_03`, `pre_processing_04`, `EDA_unsupervised_05`, `Baseline Models Report/baseline_models_06`, and `supervised learning/supervised_models_07.ipynb` in that order. A correct run gives 37,443 shots with 3,553 goals and 29,895 training shots from 1,213 matches, which the notebooks check with `assert` statements. Shots are sorted by event `id` before any split, the time-series folds have no randomness, and the seeds are 42 (Isolation Forest), 123 (k-means and silhouette sample, with 1 to 5 for the stability check) and 6311 (match bootstrap).
 
-# References
+## References
 
 Anzer, G., & Bauer, P. (2021). A goal scoring probability model for shots based on synchronized positional and event data in football (soccer). *Frontiers in Sports and Active Living, 3*, 624475. https://doi.org/10.3389/fspor.2021.624475
 
@@ -351,7 +347,7 @@ Schoenfeld, B. (2019, May 22). How data (and some breathtaking soccer) brought L
 
 StatsBomb. (2024). *StatsBomb open data* [Data set]. GitHub. https://github.com/hudl/open-data
 
-# Appendix A. Data Dictionary and Data Acquisition
+## Appendix A. Data Dictionary and Data Acquisition
 
 The analysis table (`output/initial_eda_receipt_features.csv`) has 37,443 rows, one per shot, and 40 columns (Table A1). Distances are in StatsBomb coordinate units, with the attacker shooting toward x = 120, the goal center at (120, 40) and posts at (120, 36) and (120, 44). Table A2 shows how the inputs become 37 predictors.
 
@@ -390,7 +386,7 @@ The analysis table (`output/initial_eda_receipt_features.csv`) has 37,443 rows, 
 
 **Data acquisition.** We used StatsBomb Open Data (StatsBomb, 2024): `competitions.json` (80 competition seasons), `matches/` (3,961 matches) and one `events/{match_id}.json` file per match, where each shot holds a `shot_freeze_frame` of visible players. `load_statsbomb_data_01` flattens the JSON with `pandas.json_normalize`, joins shots to matches and keeps men's shots (66,854). `initial_eda_02` keeps the only complete men's league seasons, the 2015/16 Premier League, La Liga and Serie A (380 matches each) and Ligue 1 (377), giving 37,888 shots from 1,517 matches, then removes the shots in Table B1. Distance is √[(120 − x)² + (40 − y)²], and angle is atan2(8·dx, dx² + dy² − 16) with dx = 120 − x and dy = y − 40; both returned the expected 12 units and 36.87 degrees on penalties. Lane features use `shapely` triangles to the posts. Goal openness projects each opponent ahead of the shooter onto the goal line (1 unit wide, 2 for the keeper). Receipt features link each shot through `key_pass_id` to the successful ball receipt by the shooter in the same possession, rejecting links interrupted by another on-ball event. No shot ID is duplicated. StatsBomb requires credit by name and logo and forbids redistribution, so data stays out of the repository.
 
-# Appendix B. Exploratory Data Analysis
+## Appendix B. Exploratory Data Analysis
 
 **Table B1. Shots removed at each cleaning step.**
 
@@ -513,11 +509,7 @@ The analysis table (`output/initial_eda_receipt_features.csv`) has 37,443 rows, 
 
 **Figure B3. Goal rate by defensive context and by key pass type.** Left: goal rate by number of defenders (not the keeper) in the shooting lane, with shot counts. Right: goal rate by type of key pass, for types with at least 200 shots.
 
-**Updates since the proposal.** We added the two receipt features, computed for 26,993 shots, and removed 6 shots with no valid receipt. The outlier review in `initial_eda_03` found no shots off the pitch and no mismatched distances. In 272 shots the keeper was farther from goal than the shooter (64% scored), 27 shots came from beyond 66.7 units (none scored), and an Isolation Forest flagged the most unusual 1% (375 shots), which scored 36.5% of the time against 9.2%. These are real plays, so all were kept. The goal rate also rose through the season, from 9.0% in August to December to 9.8% in January to March, as median distance fell from about 20.1 to 19.0 units (Figure B4). Shot distance and keeper-to-shooter distance had a Spearman correlation of 0.97 and receipt time and displacement 0.79, and PCA confirmed the first overlap (Table B13).
-
-<img src="figures/goal_rate_by_month.png" width="505">
-
-**Figure B4. Goal rate (left, blue) and median shot distance in coordinate units (right, orange) by month, training shots from August 2015 to March 2016 (n = 29,841).** April is left out because only April 1 falls in training.
+**Updates since the proposal.** We added the two receipt features, computed for 26,993 shots, and removed 6 shots with no valid receipt. The outlier review in `initial_eda_03` found no shots off the pitch and no mismatched distances. In 272 shots the keeper was farther from goal than the shooter (64% scored), 27 shots came from beyond 66.7 units (none scored), and an Isolation Forest flagged the most unusual 1% (375 shots), which scored 36.5% of the time against 9.2%. These are real plays, so all were kept. The goal rate also rose through the season, from 9.0% in August to December to 9.8% in January to March, as median distance fell from about 20.1 to 19.0 units (Figure 1). Shot distance and keeper-to-shooter distance had a Spearman correlation of 0.97 and receipt time and displacement 0.79, and PCA confirmed the first overlap (Table B13).
 
 **Table B13. PCA explained variance and loadings (seven standardized location and freeze-frame features, training shots).** Angle and keeper distance from goal were log transformed first. PC7 shows distance and keeper-to-shooter distance carry almost the same information.
 
