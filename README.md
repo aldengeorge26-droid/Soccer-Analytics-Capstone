@@ -36,6 +36,7 @@ The raw data and the prepared CSV files are not stored in this repo (`data/` and
 | `pre_processing_04.ipynb` | Splits the data by date (training is every match before April 2, 2016), sets up the time-based cross-validation folds, and checks for leakage. |
 | `EDA_unsupervised_05.ipynb` | More EDA on the training shots, plus PCA and k-means clustering to look for shot types. Saves charts to `output/charts/`. |
 | `Baseline Models Report/baseline_models_06.ipynb` | Fits the baseline models: a constant goal rate, Model A (distance and angle only), and a full logistic regression. Compares them with StatsBomb xG using log loss and AUC. |
+| `supervised learning/supervised_models_07.ipynb` | Fits the staged logistic regression models (A to D) and a tuned random forest on the same time-based folds, compares them, and scores the selected Model D once on the held-out test matches. |
 
 `Graph Code/proposal_graphs.py` makes the figures used in the project proposal.
 
@@ -52,19 +53,28 @@ The raw data and the prepared CSV files are not stored in this repo (`data/` and
 | `README - Prepared Shots Data.md` | Notes on the prepared shots CSV and the expected row counts |
 | `Stand Up Meeting Notes/` | Notes from team stand-up meetings |
 | `images/` | StatsBomb logo |
+| `Final Report Sections/` | Final written report (Markdown and PDF) and its figures |
 
-## Baseline results so far
+## Results
 
-Mean log loss across the five cross-validation folds (lower is better):
+Mean validation results across the five time-based cross-validation folds (lower log loss is better):
 
 | Model | Log loss | AUC |
 |---|---|---|
 | Constant goal rate | 0.3144 | |
 | Model A (distance and angle) | 0.2756 | 0.753 |
-| Full logistic regression | 0.2507 | 0.812 |
-| StatsBomb xG (reference point only) | 0.2462 | |
+| Model D (full logistic regression) | 0.2507 | 0.812 |
+| Random forest | 0.2518 | 0.809 |
+| StatsBomb xG (reference point only) | 0.2462 | 0.820 |
 
-The test set has not been touched yet. It will only be used once the final model is chosen.
+Model D was selected and scored once on the 7,548 held-out test shots from matches played on or after April 2, 2016:
+
+| Model | Log loss | Brier score | AUC |
+|---|---|---|---|
+| Model A (distance and angle) | 0.2901 | 0.0834 | 0.753 |
+| Model D (full logistic regression) | 0.2673 | 0.0768 | 0.800 |
+
+See the final report in `Final Report Sections/` for the full results.
 
 ## How to run
 
